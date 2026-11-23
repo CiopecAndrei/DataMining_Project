@@ -2,10 +2,13 @@ from collections.abc import Iterable
 
 import pandas as pd
 
+from moviematch.utils import display_title
+
 
 RECOMMENDATION_COLUMNS = [
     "movieId",
     "title",
+    "genres",
     "confidence",
     "lift",
     "support",
@@ -47,7 +50,8 @@ def recommend_movies(
     # A rule matches when all its antecedents are selected.
     matching = rules.loc[
         rules["antecedents"].map(
-            lambda antecedents: bool(antecedents)
+            lambda antecedents:
+            len(antecedents) >= 2
             and antecedents.issubset(selected)
         )
         & rules["consequents"].map(
@@ -63,6 +67,14 @@ def recommend_movies(
         lambda consequents: next(iter(consequents))
     )
 
+    matching["matched_movies"] = matching["antecedents"].map(len)
+
+    matching["score"] = (
+            matching["confidence"]
+            * matching["lift"]
+            * matching["matched_movies"]
+    )
+
     # Only recommend movies present in the catalogue.
     matching = matching.loc[
         matching["movieId"].isin(titles)
@@ -71,8 +83,14 @@ def recommend_movies(
     # Rank rules consistently with mining.py.
     # The movie ID provides a deterministic final tie-breaker.
     matching = matching.sort_values(
-        by=["confidence", "lift", "support", "movieId"],
-        ascending=[False, False, False, True],
+        by=[
+            "score",
+            "confidence",
+            "lift",
+            "support",
+            "movieId",
+        ],
+        ascending=[False, False, False, False, True],
         kind="stable",
     )
 
@@ -86,18 +104,30 @@ def recommend_movies(
 
     matching["title"] = matching["movieId"].map(titles)
 
-    def explain(antecedents: frozenset) -> str:
+    genres = (
+        movies.set_index("movieId")["genres"]
+        .to_dict()
+    )
+
+    matching["genres"] = matching["movieId"].map(genres)
+
+    def explain(row) -> str:
         liked_titles = [
-            str(titles[movie_id])
-            for movie_id in sorted(antecedents)
+            display_title(str(titles[movie_id]))
+            for movie_id in sorted(row["antecedents"])
         ]
 
         return (
-            "Recommended from a preference pattern involving: "
-            + " + ".join(liked_titles)
+            f"Users who liked "
+            f"{', '.join(liked_titles)} "
+            f"also frequently liked this movie "
+            f"(confidence {row['confidence']:.0%})."
         )
 
-    matching["explanation"] = matching["antecedents"].map(explain)
+    matching["explanation"] = matching.apply(
+        explain,
+        axis=1,
+    )
 
     return matching.loc[
         :, RECOMMENDATION_COLUMNS

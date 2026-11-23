@@ -6,12 +6,12 @@ import pandas as pd
 import streamlit as st
 
 from moviematch.recommender import recommend_movies
+from moviematch.utils import display_title
 
 
 MODEL_PATH = (
     Path(__file__).resolve().parent / "artifacts" / "model.json"
 )
-
 
 @st.cache_data
 def load_model(
@@ -73,11 +73,12 @@ def main() -> None:
         selected_ids = st.multiselect(
             "Movies you liked",
             options=movie_ids,
-            format_func=lambda movie_id: (
-                f"{titles[movie_id]} · ID {movie_id}"
+            format_func=lambda movie_id: display_title(
+                titles[movie_id]
             ),
+            placeholder="Search for a movie title...",
             max_selections=5,
-            help="Type a movie title to search the catalogue.",
+            help="Choose 3–5 movies you watched and enjoyed.",
         )
 
         submitted = st.form_submit_button("Recommend movies")
@@ -109,15 +110,31 @@ def main() -> None:
         recommendations.itertuples(index=False),
         start=1,
     ):
-        st.markdown(f"### {position}. {row.title}")
+        st.markdown(
+            f"### {position}. {display_title(row.title)}"
+        )
+        st.caption(
+            f"Genres: {row.genres.replace('|', ' • ')}"
+        )
         st.write(row.explanation)
 
         with st.expander("Why this recommendation?"):
-            st.write(
-                f"**Confidence:** {row.confidence:.1%}\n\n"
-                f"**Lift:** {row.lift:.2f}\n\n"
-                f"**Support:** {row.support:.1%}"
+            st.markdown(
+                f"""
+        **Confidence:** {row.confidence:.1%}
+
+        **Lift:** {row.lift:.2f}
+
+        **Support:** {row.support:.1%}
+
+        Confidence shows how often users who liked
+        the input movies also liked this movie.
+
+        Lift shows how much stronger this relationship is
+        compared to random chance.
+        """
             )
+
             st.caption(
                 "These metrics describe patterns in the training data, "
                 "not a guarantee that you will enjoy the movie."
