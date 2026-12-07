@@ -5,11 +5,24 @@ from moviematch.recommender import recommend_movies
 
 def test_recommendations_match_subsets_and_exclude_selected():
     movies = pd.DataFrame(
-        {
-            "movieId": [1, 2, 3, 4, 5],
-            "title": ["Movie A", "Movie B", "Movie C", "Movie D", "Movie E"],
-        }
-    )
+    {
+        "movieId": [1, 2, 3, 4, 5],
+        "title": [
+            "Movie A",
+            "Movie B",
+            "Movie C",
+            "Movie D",
+            "Movie E",
+        ],
+        "genres": [
+            "Action",
+            "Comedy",
+            "Drama",
+            "Sci-Fi",
+            "Thriller",
+        ],
+    }
+)
 
     rules = pd.DataFrame(
         [
@@ -54,11 +67,16 @@ def test_recommendations_match_subsets_and_exclude_selected():
 
 def test_no_matching_rules_returns_empty_result():
     movies = pd.DataFrame(
-        {
-            "movieId": [1, 2, 3],
-            "title": ["Movie A", "Movie B", "Movie C"],
-        }
-    )
+    {
+        "movieId": [1, 2, 3],
+        "title": ["Movie A", "Movie B", "Movie C"],
+        "genres": [
+            "Action",
+            "Comedy",
+            "Drama",
+        ],
+    }
+)
 
     rules = pd.DataFrame(
         [

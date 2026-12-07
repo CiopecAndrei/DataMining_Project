@@ -11,9 +11,7 @@ __pycache__/
 build/
 dist/
 
-# Generated data and model outputs
-data/raw/*
-!data/raw/.gitkeep
+# Generated artifacts
 artifacts/*
 !artifacts/.gitkeep
 
